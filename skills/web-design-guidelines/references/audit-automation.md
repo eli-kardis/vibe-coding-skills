@@ -1,6 +1,6 @@
 # Audit Automation Guide
 
-web-design-guidelines의 100+ 규칙을 자동화하고 CI/CD에 통합하는 가이드.
+web-design-guidelines의 130+ 규칙을 자동화하고 CI/CD에 통합하는 가이드.
 
 ---
 
@@ -15,7 +15,7 @@ grep -rn '<div.*onClick' --include="*.tsx" app/ components/
 # A20: outline: none 감지
 grep -rn 'outline:\s*none\|outline:\s*0' --include="*.tsx" --include="*.css"
 
-# A30: img에 alt 누락 감지
+# A30 → A35: img에 alt 누락 감지
 grep -rn '<img\b' --include="*.tsx" | grep -v 'alt='
 
 # F01: input에 label 연결 확인
@@ -33,47 +33,115 @@ grep -rn 'user-scalable.*no' --include="*.tsx" --include="*.html"
 
 # X06: !important 과용
 grep -rn '!important' --include="*.css" --include="*.tsx" | wc -l
+
+# ── Tailwind 전용 패턴 ──────────────────────────────
+
+# TW01: arbitrary value 감지 (px 단위)
+grep -rn '\-\[[0-9]*px\]' --include="*.tsx" "$PROJECT_DIR" | grep -v 'node_modules'
+
+# TW01: arbitrary value 감지 (rem 단위)
+grep -rn '\-\[[0-9.]*rem\]' --include="*.tsx" "$PROJECT_DIR" | grep -v 'node_modules'
+
+# TW03: 하드코딩 색상 감지
+grep -rn 'bg-\[#\|text-\[#\|border-\[#' --include="*.tsx" "$PROJECT_DIR" | grep -v 'node_modules'
+
+# TW05: outline-none 사용 시 focus-visible 확인
+grep -rn 'outline-none' --include="*.tsx" "$PROJECT_DIR" | grep -v 'focus-visible\|ring' | grep -v 'node_modules'
+
+# ── 다크모드 패턴 ────────────────────────────────────
+
+# C08: color-scheme CSS 속성 확인
+grep -rn 'color-scheme' --include="*.css" --include="*.tsx" "$PROJECT_DIR" | grep -v 'node_modules'
+
+# C10: dark: variant 누락 (색상 클래스에 dark: 없는 경우)
+grep -rn 'className=.*bg-white\|className=.*bg-gray\|className=.*text-gray' --include="*.tsx" "$PROJECT_DIR" | grep -v 'dark:' | grep -v 'node_modules'
+
+# ── RSC 경계 패턴 ────────────────────────────────────
+
+# R14: 불필요한 use client 감지 (상태/이벤트 없는 파일)
+grep -rn '"use client"' --include="*.tsx" "$PROJECT_DIR" | while read -r line; do
+  file=$(echo "$line" | cut -d: -f1)
+  if ! grep -q 'useState\|useEffect\|useCallback\|onClick\|onChange' "$file"; then
+    echo "[WARN] R14: $file - 상태/이벤트 없는 use client 선언"
+  fi
+done
+
+# R15: Server Component 내 브라우저 API 사용
+grep -rn 'window\.\|document\.\|localStorage\.' --include="*.tsx" "$PROJECT_DIR" | \
+  grep -v '"use client"' | grep -v 'node_modules' | grep -v '.test.'
+
+# P24: barrel file 재수출 감지
+grep -rn "export.*from './" --include="index.ts" --include="index.tsx" "$PROJECT_DIR" | \
+  grep -v 'node_modules' | head -20
 ```
 
-### Level 2: AST 분석 기반 (ESLint 플러그인)
+### Level 2: AST 분석 기반 (ESLint flat config)
 
-```json
-// .eslintrc.json
-{
-  "extends": [
-    "plugin:jsx-a11y/recommended"
-  ],
-  "plugins": ["jsx-a11y"],
-  "rules": {
-    // A01: 클릭 가능 div 금지
-    "jsx-a11y/click-events-have-key-events": "error",
-    "jsx-a11y/no-static-element-interactions": "error",
+```javascript
+// eslint.config.js (ESLint v9+ flat config)
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import tailwindcss from 'eslint-plugin-tailwindcss';
+import reactHooks from 'eslint-plugin-react-hooks';
 
-    // A02: heading 레벨 건너뛰기
-    "jsx-a11y/heading-has-content": "error",
+export default [
+  // 접근성 규칙 (jsx-a11y)
+  jsxA11y.flatConfigs.recommended,
+  {
+    plugins: {
+      'jsx-a11y': jsxA11y,
+    },
+    rules: {
+      // A01: 클릭 가능 div 금지
+      'jsx-a11y/click-events-have-key-events': 'error',
+      'jsx-a11y/no-static-element-interactions': 'error',
 
-    // A10: aria-label 중복 경고
-    "jsx-a11y/aria-props": "error",
+      // A02: heading 레벨 건너뛰기
+      'jsx-a11y/heading-has-content': 'error',
 
-    // A21: tabindex > 0 금지
-    "jsx-a11y/tabindex-no-positive": "error",
+      // A10: aria-label 중복 경고
+      'jsx-a11y/aria-props': 'error',
 
-    // A30: img alt 필수
-    "jsx-a11y/alt-text": "error",
+      // A21: tabindex > 0 금지
+      'jsx-a11y/tabindex-no-positive': 'error',
 
-    // A33: 자동재생 금지
-    "jsx-a11y/media-has-caption": "warn",
+      // A35: img alt 필수
+      'jsx-a11y/alt-text': 'error',
 
-    // F01: label 연결
-    "jsx-a11y/label-has-associated-control": "error",
+      // A38: 자동재생 금지
+      'jsx-a11y/media-has-caption': 'warn',
 
-    // R10: key prop
-    "react/jsx-key": "error",
+      // F01: label 연결
+      'jsx-a11y/label-has-associated-control': 'error',
+    },
+  },
 
-    // R04: controlled input
-    "react/no-unescaped-entities": "error"
-  }
-}
+  // Tailwind 규칙
+  {
+    plugins: { tailwindcss },
+    rules: {
+      // TW02: 모순 클래스 금지
+      'tailwindcss/no-contradicting-classname': 'error',
+
+      // TW01: arbitrary value 경고
+      'tailwindcss/no-unnecessary-arbitrary-value': 'warn',
+
+      // TW07: className 정렬 일관성
+      'tailwindcss/classnames-order': 'warn',
+    },
+  },
+
+  // React Hooks 규칙
+  {
+    plugins: { 'react-hooks': reactHooks },
+    rules: {
+      // R11: useEffect 의존성 배열
+      'react-hooks/exhaustive-deps': 'warn',
+
+      // R04: controlled input
+      'react/jsx-key': 'error',
+    },
+  },
+];
 ```
 
 ### Level 3: 런타임 분석 (Playwright + axe-core)
@@ -90,145 +158,125 @@ for (const pagePath of pages) {
     await page.goto(pagePath);
 
     const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .withTags([
+        'wcag2a',
+        'wcag2aa',
+        'wcag21aa',
+        'wcag22aa',  // WCAG 2.2 태그 추가
+      ])
       .analyze();
+
+    // 위반 상세 출력
+    if (results.violations.length > 0) {
+      console.log('Violations:', JSON.stringify(results.violations, null, 2));
+    }
 
     expect(results.violations).toEqual([]);
   });
 }
+
+// 다크모드 접근성 검사
+test('dark mode accessibility', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2aa', 'wcag22aa'])
+    .analyze();
+
+  expect(results.violations).toEqual([]);
+});
 ```
 
 ---
 
 ## 자동 감사 스크립트
 
-### 통합 감사 실행기
+→ 실행 가능 스크립트: `scripts/audit.sh` 참조
+
+아래는 주요 섹션 스니펫:
 
 ```bash
-#!/bin/bash
-# scripts/audit.sh - 웹 디자인 가이드라인 자동 감사
+# ─── Tailwind 검사 ──────────────────────────────────
+check_tailwind() {
+  local SECTION_FAIL=0
+  local SECTION_WARN=0
 
-set -euo pipefail
+  # TW01: arbitrary value
+  count=$(grep -rn '\-\[[0-9]*px\]\|\-\[[0-9.]*rem\]' \
+    --include="*.tsx" "$PROJECT_DIR" 2>/dev/null \
+    | grep -v 'node_modules' | wc -l | tr -d ' ')
+  if [ "$count" -gt 0 ]; then
+    log_warn "TW01" "arbitrary value ${count}개 발견 → 테마 토큰 사용 권장"
+    SECTION_WARN=$((SECTION_WARN + count))
+  fi
 
-PROJECT_DIR="${1:-.}"
-REPORT_FILE="audit-report.md"
-ERRORS=0
-WARNINGS=0
+  # TW02: 모순 클래스
+  count=$(grep -rn 'className=' --include="*.tsx" "$PROJECT_DIR" 2>/dev/null \
+    | grep -oP 'p-\d+' | sort | uniq -d | wc -l | tr -d ' ')
+  if [ "$count" -gt 0 ]; then
+    log_fail "TW02" "모순 클래스 ${count}개 발견"
+    SECTION_FAIL=$((SECTION_FAIL + count))
+  fi
 
-echo "# Web Design Guidelines Audit Report" > "$REPORT_FILE"
-echo "Date: $(date '+%Y-%m-%d %H:%M')" >> "$REPORT_FILE"
-echo "" >> "$REPORT_FILE"
+  # TW03: 하드코딩 색상
+  count=$(grep -rn 'bg-\[#\|text-\[#\|border-\[#' \
+    --include="*.tsx" "$PROJECT_DIR" 2>/dev/null \
+    | grep -v 'node_modules' | wc -l | tr -d ' ')
+  if [ "$count" -gt 0 ]; then
+    log_warn "TW03" "하드코딩 색상 ${count}개 → 의미론적 토큰 사용"
+    SECTION_WARN=$((SECTION_WARN + count))
+  fi
 
-# ─── 접근성 검사 ────────────────────────────────
-echo "## Accessibility" >> "$REPORT_FILE"
+  TW_FAIL=$SECTION_FAIL
+  TW_WARN=$SECTION_WARN
+}
 
-# A01: div onClick
-count=$(grep -rn '<div.*onClick' --include="*.tsx" "$PROJECT_DIR/app" "$PROJECT_DIR/components" 2>/dev/null | wc -l | tr -d ' ')
-if [ "$count" -gt 0 ]; then
-  echo "[FAIL] A01: $count개의 클릭 가능한 div 발견 → button 또는 a로 변경" >> "$REPORT_FILE"
-  ERRORS=$((ERRORS + count))
-else
-  echo "[PASS] A01: 클릭 가능한 div 없음" >> "$REPORT_FILE"
-fi
+# ─── 다크모드 검사 ──────────────────────────────────
+check_darkmode() {
+  local SECTION_FAIL=0
+  local SECTION_WARN=0
 
-# A20: outline 제거
-count=$(grep -rn 'outline:\s*none\|outline:\s*0' --include="*.tsx" --include="*.css" "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
-if [ "$count" -gt 0 ]; then
-  echo "[FAIL] A20: $count개의 outline 제거 발견 → 대체 포커스 스타일 필요" >> "$REPORT_FILE"
-  ERRORS=$((ERRORS + count))
-else
-  echo "[PASS] A20: outline 제거 없음" >> "$REPORT_FILE"
-fi
+  # C08: color-scheme 속성
+  count=$(grep -rn 'color-scheme' --include="*.css" --include="*.tsx" \
+    "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
+  if [ "$count" -eq 0 ]; then
+    log_warn "C08" "color-scheme CSS 속성 미선언 → :root { color-scheme: light dark }"
+    SECTION_WARN=$((SECTION_WARN + 1))
+  fi
 
-# A30: img alt
-count=$(grep -rn '<img\b' --include="*.tsx" "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | grep -v 'alt=' | wc -l | tr -d ' ')
-if [ "$count" -gt 0 ]; then
-  echo "[FAIL] A30: $count개의 img에 alt 속성 누락" >> "$REPORT_FILE"
-  ERRORS=$((ERRORS + count))
-else
-  echo "[PASS] A30: 모든 img에 alt 있음" >> "$REPORT_FILE"
-fi
+  # C04/C11: prefers-color-scheme 지원
+  count=$(grep -rn 'prefers-color-scheme\|dark:' --include="*.css" --include="*.tsx" \
+    "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
+  if [ "$count" -eq 0 ]; then
+    log_fail "C11" "다크모드 지원 없음 (prefers-color-scheme 또는 Tailwind dark: 없음)"
+    SECTION_FAIL=$((SECTION_FAIL + 1))
+  fi
 
-# ─── 폼 검사 ────────────────────────────────────
-echo "" >> "$REPORT_FILE"
-echo "## Forms" >> "$REPORT_FILE"
+  DM_FAIL=$SECTION_FAIL
+  DM_WARN=$SECTION_WARN
+}
 
-# F10-F15: autocomplete 검사
-input_count=$(grep -rn '<input' --include="*.tsx" "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
-auto_count=$(grep -rn 'autoComplete\|autocomplete' --include="*.tsx" "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
-if [ "$input_count" -gt 0 ] && [ "$auto_count" -eq 0 ]; then
-  echo "[WARN] F10-F15: $input_count개 input 중 autocomplete 설정 없음" >> "$REPORT_FILE"
-  WARNINGS=$((WARNINGS + 1))
-else
-  echo "[PASS] F10-F15: autocomplete 사용 중 ($auto_count개)" >> "$REPORT_FILE"
-fi
+# ─── RSC 경계 검사 ──────────────────────────────────
+check_rsc() {
+  local SECTION_FAIL=0
+  local SECTION_WARN=0
 
-# ─── 애니메이션 검사 ──────────────────────────────
-echo "" >> "$REPORT_FILE"
-echo "## Animation" >> "$REPORT_FILE"
+  # R15: Server Component 내 브라우저 API
+  count=$(grep -rln 'window\.\|document\.\|localStorage\.' \
+    --include="*.tsx" "$PROJECT_DIR" 2>/dev/null \
+    | grep -v 'node_modules\|\.test\.' \
+    | while read -r f; do
+        grep -q '"use client"' "$f" || echo "$f"
+      done | wc -l | tr -d ' ')
+  if [ "$count" -gt 0 ]; then
+    log_fail "R15" "${count}개 파일에서 Server Component 내 브라우저 API 사용"
+    SECTION_FAIL=$((SECTION_FAIL + count))
+  fi
 
-# M01: prefers-reduced-motion
-anim_count=$(grep -rn 'transition\|animation\|@keyframes' --include="*.css" --include="*.tsx" "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
-motion_count=$(grep -rn 'prefers-reduced-motion' --include="*.css" --include="*.tsx" "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
-if [ "$anim_count" -gt 0 ] && [ "$motion_count" -eq 0 ]; then
-  echo "[FAIL] M01: 애니메이션 $anim_count개 있지만 prefers-reduced-motion 미지원" >> "$REPORT_FILE"
-  ERRORS=$((ERRORS + 1))
-else
-  echo "[PASS] M01: prefers-reduced-motion 지원 ($motion_count개)" >> "$REPORT_FILE"
-fi
-
-# M02: transition: all
-count=$(grep -rn 'transition:\s*all\|transition:all' --include="*.css" --include="*.tsx" "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
-if [ "$count" -gt 0 ]; then
-  echo "[WARN] M02: $count개의 transition: all → 명시적 속성 지정 권장" >> "$REPORT_FILE"
-  WARNINGS=$((WARNINGS + count))
-else
-  echo "[PASS] M02: transition: all 없음" >> "$REPORT_FILE"
-fi
-
-# ─── 안티패턴 검사 ──────────────────────────────
-echo "" >> "$REPORT_FILE"
-echo "## Anti-patterns" >> "$REPORT_FILE"
-
-# X01: user-scalable=no
-count=$(grep -rn 'user-scalable.*no' --include="*.tsx" --include="*.html" "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
-if [ "$count" -gt 0 ]; then
-  echo "[FAIL] X01: user-scalable=no 발견 → 접근성 위반" >> "$REPORT_FILE"
-  ERRORS=$((ERRORS + count))
-fi
-
-# X06: !important 과용
-count=$(grep -rn '!important' --include="*.css" --include="*.tsx" "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
-if [ "$count" -gt 5 ]; then
-  echo "[WARN] X06: !important $count회 사용 → 5회 이하 권장" >> "$REPORT_FILE"
-  WARNINGS=$((WARNINGS + 1))
-else
-  echo "[PASS] X06: !important 사용 적정 ($count회)" >> "$REPORT_FILE"
-fi
-
-# X07: z-index 과용
-count=$(grep -rn 'z-index:\s*[0-9]\{4,\}' --include="*.css" --include="*.tsx" "$PROJECT_DIR" 2>/dev/null | grep -v 'node_modules' | wc -l | tr -d ' ')
-if [ "$count" -gt 0 ]; then
-  echo "[WARN] X07: z-index 9999+ $count개 → z-index 관리 체계 필요" >> "$REPORT_FILE"
-  WARNINGS=$((WARNINGS + count))
-fi
-
-# ─── 요약 ──────────────────────────────────────
-echo "" >> "$REPORT_FILE"
-echo "## Summary" >> "$REPORT_FILE"
-echo "- Errors: $ERRORS" >> "$REPORT_FILE"
-echo "- Warnings: $WARNINGS" >> "$REPORT_FILE"
-
-if [ "$ERRORS" -eq 0 ]; then
-  echo "- Status: PASS" >> "$REPORT_FILE"
-else
-  echo "- Status: FAIL ($ERRORS errors)" >> "$REPORT_FILE"
-fi
-
-echo ""
-echo "Audit complete. Report: $REPORT_FILE"
-echo "Errors: $ERRORS, Warnings: $WARNINGS"
-exit $ERRORS
+  RSC_FAIL=$SECTION_FAIL
+  RSC_WARN=$SECTION_WARN
+}
 ```
 
 ---
@@ -245,7 +293,7 @@ on:
     paths:
       - 'app/**'
       - 'components/**'
-      - '*.css'
+      - '**/*.css'
 
 jobs:
   lint-a11y:
@@ -257,14 +305,28 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm eslint --ext .tsx,.ts app/ components/ --format json --output-file eslint-report.json
-      - name: Check a11y violations
+      - name: ESLint (a11y + tailwind)
+        run: pnpm eslint --format json --output-file eslint-report.json app/ components/ || true
+      - name: Check violations
         run: |
-          errors=$(jq '[.[] | .errorCount] | add' eslint-report.json)
+          errors=$(jq '[.[] | .errorCount] | add // 0' eslint-report.json)
+          echo "ESLint errors: $errors"
           if [ "$errors" -gt 0 ]; then
-            echo "::error::$errors accessibility violations found"
+            jq '.[] | select(.errorCount > 0) | .filePath, .messages[].message' eslint-report.json
             exit 1
           fi
+
+  grep-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run grep audit
+        run: bash scripts/audit.sh .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-report
+          path: audit-report.md
 
   axe-audit:
     runs-on: ubuntu-latest
@@ -281,7 +343,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: audit-report
+          name: playwright-report
           path: playwright-report/
 ```
 
@@ -291,27 +353,39 @@ jobs:
 #!/bin/bash
 # .husky/pre-commit
 
-# 빠른 접근성 체크 (변경된 파일만)
 changed_files=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(tsx|jsx)$')
 
 if [ -n "$changed_files" ]; then
   echo "Running accessibility quick check..."
+  FAIL=0
 
   for file in $changed_files; do
     # img alt 누락
     if grep -q '<img\b' "$file" && ! grep -q 'alt=' "$file"; then
-      echo "ERROR: $file - img에 alt 속성 누락"
-      exit 1
+      echo "ERROR: $file - img에 alt 속성 누락 [A35]"
+      FAIL=1
     fi
 
-    # outline: none
-    if grep -q 'outline:\s*none' "$file"; then
-      echo "ERROR: $file - outline: none 사용 금지"
-      exit 1
+    # outline: none (대체 포커스 없음)
+    if grep -q 'outline-none\|outline:\s*none' "$file" && \
+       ! grep -q 'focus-visible\|ring-\|focus:ring' "$file"; then
+      echo "ERROR: $file - outline:none 사용, 대체 포커스 스타일 필요 [A20]"
+      FAIL=1
+    fi
+
+    # user-scalable=no
+    if grep -q 'user-scalable.*no' "$file"; then
+      echo "ERROR: $file - user-scalable=no 접근성 위반 [X01]"
+      FAIL=1
+    fi
+
+    # 하드코딩 색상
+    if grep -q 'bg-\[#\|text-\[#' "$file"; then
+      echo "WARN: $file - 하드코딩 색상 감지 → 의미론적 토큰 사용 [TW03]"
     fi
   done
 
-  echo "Accessibility check passed"
+  [ $FAIL -eq 0 ] && echo "Accessibility check passed" || exit 1
 fi
 ```
 
@@ -361,22 +435,24 @@ export default ESLintUtils.RuleCreator.withoutDocs({
 
 ```json
 {
-  "timestamp": "2026-02-13T10:00:00Z",
+  "timestamp": "2026-02-28T10:00:00Z",
   "project": "my-app",
   "summary": {
-    "total": 120,
+    "total": 130,
     "pass": 105,
     "fail": 10,
-    "warn": 5,
-    "score": 87.5
+    "warn": 15,
+    "score": 86.5
   },
   "categories": {
-    "accessibility": { "pass": 25, "fail": 3, "warn": 2 },
-    "forms": { "pass": 12, "fail": 2, "warn": 1 },
-    "animation": { "pass": 8, "fail": 0, "warn": 1 },
-    "performance": { "pass": 15, "fail": 2, "warn": 0 },
-    "react": { "pass": 20, "fail": 1, "warn": 0 },
-    "anti-patterns": { "pass": 25, "fail": 2, "warn": 1 }
+    "accessibility": { "pass": 25, "fail": 2, "warn": 3 },
+    "forms": { "pass": 12, "fail": 0, "warn": 1 },
+    "animation": { "pass": 5, "fail": 0, "warn": 0 },
+    "color-theme": { "pass": 8, "fail": 0, "warn": 2 },
+    "performance": { "pass": 15, "fail": 2, "warn": 3 },
+    "react": { "pass": 18, "fail": 1, "warn": 2 },
+    "tailwind": { "pass": 10, "fail": 1, "warn": 4 },
+    "anti-patterns": { "pass": 12, "fail": 4, "warn": 0 }
   },
   "violations": [
     {
@@ -384,7 +460,8 @@ export default ESLintUtils.RuleCreator.withoutDocs({
       "severity": "error",
       "file": "src/components/Card.tsx",
       "line": 23,
-      "message": "클릭 가능한 div → button 사용"
+      "message": "클릭 가능한 div → button 사용",
+      "fix": "<button onClick={handleClick} type=\"button\">..."
     }
   ]
 }
@@ -395,20 +472,23 @@ export default ESLintUtils.RuleCreator.withoutDocs({
 ```markdown
 ## Design Guidelines Audit
 
-| Category | Pass | Fail | Warn | Score |
-|----------|:----:|:----:|:----:|:-----:|
-| Accessibility | 25 | 3 | 2 | 83% |
-| Forms | 12 | 2 | 1 | 80% |
-| Animation | 8 | 0 | 1 | 100% |
-| Performance | 15 | 2 | 0 | 88% |
-| React | 20 | 1 | 0 | 95% |
-| Anti-patterns | 25 | 2 | 1 | 89% |
-| **Total** | **105** | **10** | **5** | **87.5%** |
+| 카테고리 | FAIL | WARN | INFO | 점수 |
+|----------|:----:|:----:|:----:|:----:|
+| 접근성 (A) | 2 | 3 | 0 | 78% |
+| 폼 (F) | 0 | 1 | 0 | 95% |
+| 색상/테마 (C) | 0 | 2 | 0 | 90% |
+| 성능 (P) | 2 | 3 | 1 | 75% |
+| React/RSC (R) | 1 | 2 | 1 | 80% |
+| Tailwind (TW) | 1 | 4 | 2 | 72% |
+| 안티패턴 (X) | 0 | 1 | 0 | 95% |
+| **총합** | **6** | **16** | **4** | **83%** |
+
+점수 = (PASS + WARN×0.5) / 총 규칙 수 × 100
 
 ### Top Issues
-1. [A01] Card.tsx:23 - 클릭 가능한 div
-2. [F01] Form.tsx:45 - label 미연결 input
-3. [P12] Hero.tsx:12 - 이미지 width/height 미지정
+1. [A01] Card.tsx:23 - 클릭 가능한 div → `<button>` 사용
+2. [R15] utils/theme.ts:5 - Server Component 내 `window` 접근
+3. [P24] components/index.ts - barrel file 직접 임포트로 변경 권장
 ```
 
 ---
@@ -445,6 +525,6 @@ export default ESLintUtils.RuleCreator.withoutDocs({
 | 검사 방법 | 100 파일 | 500 파일 | 1000 파일 |
 |----------|:--------:|:--------:|:---------:|
 | grep 기반 | 2초 | 5초 | 10초 |
-| ESLint | 8초 | 25초 | 50초 |
+| ESLint (flat config) | 6초 | 20초 | 40초 |
 | axe-core (5 페이지) | 15초 | 15초 | 15초 |
-| 전체 (grep + ESLint + axe) | 25초 | 45초 | 75초 |
+| 전체 (grep + ESLint + axe) | 23초 | 40초 | 65초 |

@@ -31,7 +31,7 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 
 ---
 
-## 검사 규칙 (100+)
+## 검사 규칙 (130+)
 
 ### 1. 접근성 (Accessibility)
 
@@ -43,6 +43,10 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [A04] <ul>/<ol> 없이 리스트 구조 금지
 ```
 
+> **대표 예시 (A01)**
+> Bad: `<div onClick={handleClick}>삭제</div>`
+> Good: `<button onClick={handleClick} type="button">삭제</button>`
+
 #### ARIA
 ```
 [A10] aria-label이 visible text 복제하면 금지
@@ -51,6 +55,10 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [A13] aria-live 사용 시 적절한 politeness 확인 (polite/assertive)
 [A14] 동적 콘텐츠에 aria-live region 필수
 ```
+
+> **대표 예시 (A11)**
+> Bad: `<div aria-hidden="true"><button>닫기</button></div>`
+> Good: `<div aria-hidden="true"><span>장식</span></div>`
 
 #### 키보드 & 포커스
 ```
@@ -61,13 +69,33 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [A24] Skip to main content 링크 권장
 ```
 
+#### WCAG 2.2 신규 기준 (2023.10 확정)
+```
+[A25] 포커스 가려짐 금지 — sticky/fixed 요소가 포커스된 요소를 완전히 가리면 FAIL (WCAG 2.4.11)
+[A26] 드래그 대안 필수 — 드래그 기능에 클릭/탭 대안 제공 (WCAG 2.5.7)
+[A27] 터치 타겟 최소 24x24px — WCAG 공식 기준. 44x44pt는 Apple HIG 권장 (WCAG 2.5.8)
+[A28] 일관된 도움말 위치 — 반복되는 도움말 메커니즘 상대적 위치 일관 (WCAG 3.2.6)
+[A29] 중복 입력 금지 — 이전에 입력한 정보 재요구 금지, 자동 채움 (WCAG 3.3.7)
+[A30] 인지 기능 테스트 인증 금지 — CAPTCHA 대안 필수 (Passkey 등) (WCAG 3.3.8)
+```
+
+> **대표 예시 (A25)**
+> Bad: sticky header가 포커스된 anchor를 가림
+> Good: `scroll-padding-top: var(--header-height)` → `html { scroll-padding-top: 80px }`
+
 #### 이미지 & 미디어
 ```
-[A30] <img>에 alt 필수 (장식용은 alt="")
-[A31] 복잡한 이미지에 aria-describedby 권장
-[A32] 비디오에 자막(captions) 권장
-[A33] 자동 재생 미디어 금지 (muted 예외)
+[A35] <img>에 alt 필수 (장식용은 alt="")
+[A36] 복잡한 이미지에 aria-describedby 권장
+[A37] 비디오에 자막(captions) 권장
+[A38] 자동 재생 미디어 금지 (muted 예외)
 ```
+
+> **대표 예시 (A35)**
+> Bad: `<img src="/hero.jpg" />`
+> Good: `<img src="/hero.jpg" alt="팀원들이 협업하는 모습" />`
+
+---
 
 ### 2. 폼 (Forms)
 
@@ -78,6 +106,10 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [F03] 필수 필드에 required 또는 aria-required 필수
 [F04] 관련 필드 <fieldset> + <legend>로 그룹화
 ```
+
+> **대표 예시 (F01)**
+> Bad: `<input type="text" placeholder="이름" />`
+> Good: `<label htmlFor="name">이름</label><input id="name" type="text" />`
 
 #### 입력 타입 & 속성
 ```
@@ -98,6 +130,8 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [F24] onPaste 방지 금지 (사용자 편의 저해)
 ```
 
+---
+
 ### 3. 애니메이션 & 모션
 
 ```
@@ -107,6 +141,12 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [M04] 무한 반복 애니메이션에 정지 컨트롤 제공
 [M05] 깜빡임(flash) 3Hz 이상 금지 (발작 위험)
 ```
+
+> **대표 예시 (M01)**
+> Bad: `transition: all 0.3s ease`
+> Good: `@media (prefers-reduced-motion: reduce) { * { animation: none; transition: none; } }`
+
+---
 
 ### 4. 색상 & 테마
 
@@ -118,6 +158,21 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [C05] <meta name="theme-color"> 다크모드용 media 속성 확인
 [C06] prefers-color-scheme 미디어쿼리 지원 확인
 ```
+
+#### 다크모드 검증
+```
+[C07] 다크모드 대비 검증 — 다크 배경에서도 텍스트 대비 4.5:1 확인
+[C08] color-scheme CSS 속성 필수 — :root { color-scheme: light dark }
+[C09] 다크모드 그림자 가시성 — 어두운 배경에서 box-shadow 대신 border 고려
+[C10] 이미지/SVG 다크모드 — 밝은 로고가 다크배경에서 안 보이는 문제 확인
+[C11] 시스템 테마 연동 — prefers-color-scheme 감지 + 수동 토글 모두 지원
+```
+
+> **대표 예시 (C08)**
+> Bad: CSS 변수 선언에 color-scheme 없음
+> Good: `:root { color-scheme: light dark; --bg: white; } @media (prefers-color-scheme: dark) { :root { --bg: #0a0a0a; } }`
+
+---
 
 ### 5. 성능 (Performance)
 
@@ -145,6 +200,20 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [P22] 불필요한 동기 스크립트 경고
 ```
 
+#### Core Web Vitals & 번들
+```
+[P23] INP 최적화 — 이벤트 핸들러 내 무거운 동기 작업 감지 (INP < 200ms 목표)
+[P24] 번들 임포트 — barrel file(index.ts) 재수출 감지, 직접 임포트 권장
+[P25] dynamic import — 뷰포트 밖 무거운 컴포넌트에 next/dynamic 미사용 WARN
+[P26] React re-render — 인라인 객체/함수 props 패턴 감지 (매 렌더마다 새 참조)
+```
+
+> **대표 예시 (P24)**
+> Bad: `import { Button } from '@/components'` (barrel)
+> Good: `import { Button } from '@/components/Button'` (직접 임포트)
+
+---
+
 ### 6. URL & 상태 관리
 
 ```
@@ -155,6 +224,12 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [U05] 딥링킹 지원 확인 (공유 가능한 URL)
 ```
 
+> **대표 예시 (U02)**
+> Bad: `const [page, setPage] = useState(1)` (URL 미반영)
+> Good: `const page = Number(searchParams.get('page') ?? '1')`
+
+---
+
 ### 7. 국제화 (i18n)
 
 ```
@@ -164,6 +239,12 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [I04] RTL 레이어 지원 고려 (margin-inline-start 등)
 [I05] lang 속성 <html>에 설정 확인
 ```
+
+> **대표 예시 (I01)**
+> Bad: `new Date().toLocaleDateString()` (로케일 미지정)
+> Good: `new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long' }).format(date)`
+
+---
 
 ### 8. React/Next.js 특화
 
@@ -184,6 +265,21 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [R13] forwardRef 필요한 컴포넌트 확인
 ```
 
+#### React Server Components (RSC) 경계
+```
+[R14] 불필요한 "use client" — 상태/이벤트 없는 컴포넌트의 use client 선언 WARN
+[R15] Server Component 내 브라우저 API — window, document, localStorage 직접 접근 FAIL
+[R16] Client 경계 직렬화 — Server→Client props에 함수, Date, Map 등 비직렬화 타입 FAIL
+[R17] Server Actions 보안 — 'use server' 함수 내 인증/인가 검증 확인 WARN
+[R18] after() API 활용 — 비차단 작업(로깅, 분석)에 after() 사용 권장 INFO
+```
+
+> **대표 예시 (R14)**
+> Bad: `'use client'; export function StaticCard() { return <div>...</div> }`
+> Good: Server Component로 유지 (useState/useEffect 없으면 불필요)
+
+---
+
 ### 9. 안티패턴 (Anti-patterns)
 
 ```
@@ -196,6 +292,12 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [X07] z-index 9999+ 경고
 ```
 
+> **대표 예시 (X01)**
+> Bad: `<meta name="viewport" content="width=device-width, user-scalable=no">`
+> Good: `<meta name="viewport" content="width=device-width, initial-scale=1">`
+
+---
+
 ### 10. 콘텐츠 & 카피
 
 ```
@@ -204,6 +306,29 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 [T03] 빈 상태(empty state) UI 제공 확인
 [T04] 긴 텍스트 truncation 시 title 또는 tooltip 제공
 ```
+
+> **대표 예시 (T01)**
+> Bad: `<button>클릭</button>`, `<a href="...">여기</a>`
+> Good: `<button>결제 완료하기</button>`, `<a href="/pricing">요금제 보기</a>`
+
+---
+
+### 11. Tailwind CSS
+
+```
+[TW01] arbitrary value 감지 — text-[13px], p-[7px] 등 테마 토큰 대체 가능 시 WARN
+[TW02] 모순 클래스 감지 — p-2 p-3, text-sm text-lg 같은 충돌 FAIL
+[TW03] @theme 토큰 미사용 — 하드코딩 색상(bg-[#1a1a2e]) 대신 의미론적 토큰 사용 WARN
+[TW04] dark: variant 누락 — 색상 관련 클래스에 dark: 대응 없으면 WARN
+[TW05] outline-none 사용 시 focus-visible 대체 필수 — ring 또는 커스텀 포커스
+[TW06] Tailwind className 길이 — 10개+ 유틸리티는 cva 또는 @apply 추출 권장 INFO
+[TW07] 반응형 접두사 순서 — sm: → md: → lg: 순서 일관성 INFO
+[TW08] container query 활용 — 컴포넌트 내부 반응형은 @container 고려 INFO
+```
+
+> **대표 예시 (TW04)**
+> Bad: `<div className="bg-white text-gray-900">...</div>`
+> Good: `<div className="bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100">...</div>`
 
 ---
 
@@ -218,12 +343,33 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 
 ### Phase 2: 규칙 검사
 ```
-1. 각 파일에 대해 100+ 규칙 순차 적용
+1. 각 파일에 대해 130+ 규칙 순차 적용
 2. AST 기반 코드 분석 (가능한 경우)
 3. 정규식 패턴 매칭 (간단한 규칙)
 ```
 
 ### Phase 3: 보고서 생성
+
+#### 요약 대시보드 (필수 출력)
+
+| 카테고리 | FAIL | WARN | INFO | 점수 |
+|----------|:----:|:----:|:----:|:----:|
+| 접근성 (A) | 2 | 3 | 1 | 78% |
+| 폼 (F) | 0 | 1 | 0 | 95% |
+| 애니메이션 (M) | 1 | 0 | 0 | 80% |
+| 색상/테마 (C) | 0 | 2 | 0 | 90% |
+| 성능 (P) | 1 | 3 | 1 | 75% |
+| URL (U) | 0 | 1 | 0 | 90% |
+| i18n (I) | 0 | 0 | 1 | 100% |
+| React/Next.js (R) | 1 | 2 | 1 | 80% |
+| 안티패턴 (X) | 0 | 1 | 0 | 95% |
+| 콘텐츠 (T) | 0 | 1 | 0 | 90% |
+| Tailwind (TW) | 1 | 4 | 2 | 72% |
+| **총합** | **6** | **18** | **6** | **83%** |
+
+점수 산출: (PASS + WARN×0.5) / 총 적용 규칙 수 × 100
+- FAIL = 0점, WARN = 0.5점, PASS = 1점
+
 ```
 1. 위반 사항 file:line 형식으로 수집
 2. 심각도별 분류 (FAIL/WARN/INFO)
@@ -256,22 +402,6 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
   위반: input에 autocomplete 누락
   현재: <input type="email" />
   수정: <input type="email" autocomplete="email" />
-```
-
----
-
-## 체크리스트 모드
-
-`--checklist` 플래그로 대화형 체크리스트 출력:
-
-```
-□ 모든 이미지에 alt 속성 있음
-□ 폼 필드에 적절한 autocomplete 있음
-□ prefers-reduced-motion 지원함
-□ 색상 대비 4.5:1 이상
-□ 키보드 네비게이션 가능
-□ URL에 주요 상태 반영됨
-□ 에러 메시지가 해결책 포함
 ```
 
 ---
@@ -318,5 +448,6 @@ UI 코드가 웹 표준, 접근성, 성능, UX 규칙을 준수하는지 검증�
 
 | 문서 | 경로 | 내용 |
 |------|------|------|
-| 감사 자동화 | `references/audit-automation.md` | Bash 스크립트, CI 통합, ESLint 커스텀 룰 |
-| WCAG 레퍼런스 | `references/wcag-quick-reference.md` | WCAG 2.1 AA 전체, ARIA 패턴, 테스트 도구 |
+| 감사 자동화 | `references/audit-automation.md` | Bash 스크립트, CI 통합, ESLint flat config |
+| WCAG 레퍼런스 | `references/wcag-quick-reference.md` | WCAG 2.1 + 2.2 AA 전체, ARIA 패턴, 테스트 도구 |
+| 실행 스크립트 | `scripts/audit.sh` | 즉시 실행 가능 통합 감사 스크립트 |

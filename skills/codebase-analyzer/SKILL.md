@@ -3,17 +3,7 @@ name: codebase-analyzer
 description: |
   코드베이스 종합 분석 및 개선 도구. 코드 리뷰, 버그 탐지, 리팩토링 제안, 테스트 생성, 문서화를 지원한다.
   "코드 리뷰해줘", "버그 찾아줘", "리팩토링해줘", "테스트 만들어줘", "문서화해줘", "전체 점검해줘",
-  "코드 분석해줘", "품질 검사해줘" 등의 요청 시 자동으로 트리거된다.
-triggers:
-  - /codebase-analyzer
-  - /review-all
-  - 코드 리뷰
-  - 버그 찾아
-  - 리팩토링
-  - 테스트 생성
-  - 문서화
-  - 전체 점검
-  - 코드 분석
+  "코드 분석해줘", "품질 검사해줘", "dead code 찾아줘", "미사용 코드 정리", "사용 안 하는 코드" 등의 요청 시 자동으로 트리거된다.
 ---
 
 # Codebase Analyzer
@@ -25,11 +15,11 @@ triggers:
 ### 1. 전체 분석 (Full Analysis)
 트리거: "전체 점검", "전체 분석", "종합 리뷰", "/review-all"
 
-5개 분석 에이전트를 **병렬로** 실행하여 종합 리포트를 생성한다.
+6개 분석 에이전트를 **병렬로** 실행하여 종합 리포트를 생성한다.
 
 **실행 방법:**
 1. 사용자에게 분석 범위 확인 (디렉토리, 파일 타입, 제외 항목)
-2. Task tool을 사용하여 5개 에이전트를 **단일 메시지에서 병렬 호출**
+2. Task tool을 사용하여 6개 에이전트를 **단일 메시지에서 병렬 호출**
 3. 모든 결과를 통합하여 종합 리포트 생성
 
 ### 2. 개별 분석 (Individual Analysis)
@@ -41,6 +31,7 @@ triggers:
 | 리팩토링 | "리팩토링", "개선해줘", "최적화" | `references/refactor-patterns.md` |
 | 테스트 생성 | "테스트 만들어", "테스트 생성", "유닛 테스트" | `references/test-templates.md` |
 | 문서화 | "문서화", "문서 만들어", "JSDoc", "README" | `references/doc-templates.md` |
+| Dead Code 탐지 | "dead code", "미사용 코드", "정리해줘", "사용 안 하는 코드" | `references/dead-code.md` |
 
 **실행 방법:**
 1. 해당 references 파일을 Read tool로 로드
@@ -96,6 +87,13 @@ triggers:
 출력: 우선순위별 리팩토링 제안, Before/After 예시, 예상 효과
 ```
 
+**Agent 6 - Dead Code Finder**:
+```
+[SCOPE]에서 미사용 코드를 탐지한다. references/dead-code.md의 지침을 참조한다.
+탐지 항목: 미사용 export, 미사용 컴포넌트, 도달 불가 코드, 미사용 의존성, 미사용 변수/함수, 빈 파일
+출력: 파일별 dead code 목록, 제거 시 예상 절감(줄 수), 안전 제거 가능 여부
+```
+
 ### Step 3: 종합 리포트 생성
 
 ```markdown
@@ -103,7 +101,7 @@ triggers:
 
 **분석 대상**: [SCOPE]
 **분석 일시**: [DATE]
-**에이전트**: 5개 병렬 실행
+**에이전트**: 6개 병렬 실행
 
 ---
 
@@ -117,6 +115,7 @@ triggers:
 - 문서화 수준: [X%]
 - 테스트 커버리지: [X%]
 - 기술 부채: [High/Medium/Low]
+- Dead Code: [X건]
 
 **Top 3 우선순위**:
 1. [가장 중요한 이슈]
@@ -139,6 +138,9 @@ triggers:
 
 ## 5. Refactoring Opportunities
 [리팩토링 기회 요약]
+
+## 6. Dead Code Analysis
+[미사용 코드 탐지 결과 요약]
 
 ---
 
@@ -199,7 +201,7 @@ triggers:
 | 전체 분석 반복 실행 | 비용 과다, 중복 결과 | 변경 파일만 증분 분석 |
 | 모든 제안 무조건 적용 | 기존 패턴 파괴 가능 | Critical/Major만 우선 |
 | 테스트 없이 리팩토링 | 회귀 버그 위험 | 리팩토링 전 테스트 확보 |
-| 단일 에이전트로 전체 분석 | 시간 낭비 | 5에이전트 병렬 실행 |
+| 단일 에이전트로 전체 분석 | 시간 낭비 | 6에이전트 병렬 실행 |
 | 분석 결과 미기록 | 반복 분석 시 비교 불가 | 결과 파일로 저장 |
 
 ## References
@@ -211,3 +213,4 @@ triggers:
 | 리팩토링 패턴 | `references/refactor-patterns.md` | 안전한 리팩토링 기법 |
 | 테스트 템플릿 | `references/test-templates.md` | Vitest/Playwright 템플릿 |
 | 문서화 템플릿 | `references/doc-templates.md` | 함수/API/컴포넌트 문서화 |
+| Dead Code 탐지 | `references/dead-code.md` | 미사용 코드 탐지 패턴/워크플로우 |

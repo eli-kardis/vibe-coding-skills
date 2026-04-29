@@ -1,11 +1,6 @@
 ---
 name: start-docs
 description: This skill should be used when starting a new project to generate all planning documents at once. Use when the user requests "프로젝트 시작", "기획 문서", "start-docs", "문서 생성", or wants to create PRD, TRD, ERD, and other planning documents.
-triggers:
-  - /start-docs
-  - 프로젝트 시작
-  - 기획 문서
-  - 문서 생성
 ---
 
 # Start Docs
@@ -89,14 +84,15 @@ triggers:
 `references/design-guide.md` 참조
 
 **⚠️ 필수: design-master 스킬 참조**
-기본 템플릿 외에 아래 4개 design-master 참조 파일을 반드시 읽고 해당 내용을 디자인 가이드에 반영한다:
+기본 템플릿 외에 아래 5개 design-master 참조 파일을 반드시 읽고 해당 내용을 디자인 가이드에 반영한다:
 
 | 참조 파일 | 반영 내용 |
 |-----------|----------|
-| `~/.claude/skills/design-master/references/ux-psychology.md` | UX 심리학 7법칙 (힉스, 피츠, 게슈탈트, 제이콥, 밀러, 도허티, 폰 레스토프) — 프로젝트별 적용 방안 |
+| `~/.claude/skills/design-master/references/ux-psychology.md` | UX 심리학 8법칙 (힉스, 피츠, 게슈탈트, 제이콥, 밀러, 도허티, 폰 레스토프, Norman 감정 디자인) — 프로젝트별 적용 방안 |
 | `~/.claude/skills/design-master/references/ux-guidelines.md` | CRO 전략, 다크패턴 방지 체크리스트, 컴포넌트별 DO/DON'T |
 | `~/.claude/skills/design-master/references/design-system.md` | 디자인 토큰 체계 (Primitive→Semantic), 컴포넌트 계층 (Primitive→Composite→Pattern), cva 패턴, Tailwind v4 @theme |
 | `~/.claude/skills/design-master/references/modern-patterns.md` | Framer Motion 레시피, 모바일 UX (Thumb Zone, Bottom Sheet, 폼 최적화), 모던 시각 패턴 (Bento Grid, 대형 타이포, CSS View Transitions) |
+| `~/.claude/skills/design-master/references/persuasion-conversion.md` | 랜딩/상세페이지 프로젝트 시 — 행동경제학 프라이싱, Cialdini 6원칙, 12-섹션 설득 구조, CTA 전략, 한국 시장 특화 |
 
 - 컬러 시스템 + 60-30-10 규칙
 - 타이포그래피

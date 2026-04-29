@@ -8,7 +8,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 model: sonnet
 skills:
   - deploy-safety-guard
-  - performance-checker
+  - superpowers:verification-before-completion
 debate:
   expertise:
     - "devops"

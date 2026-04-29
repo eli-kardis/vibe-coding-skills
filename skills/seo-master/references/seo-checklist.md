@@ -14,7 +14,7 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: '페이지 제목 | 사이트명',
   description: '페이지 설명 (150-160자 권장)',
-  keywords: ['키워드1', '키워드2', '키워드3'],
+  // ⚠️ keywords: Google은 2009년부터 무시. 경쟁사에 전략 노출 위험. 생략 권장
   authors: [{ name: '작성자명' }],
   creator: '사이트명',
   publisher: '사이트명',
@@ -311,7 +311,7 @@ import Image from 'next/image'
 | 지표 | 좋음 | 개선 필요 |
 |------|------|----------|
 | LCP | < 2.5초 | > 4초 |
-| FID | < 100ms | > 300ms |
+| INP | < 200ms | > 500ms |
 | CLS | < 0.1 | > 0.25 |
 
 ---

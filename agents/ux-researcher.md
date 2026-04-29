@@ -4,8 +4,12 @@ description: |
   사용자 경험 연구 및 사용성 분석 전문 에이전트. 페르소나, 유저 플로우, 휴리스틱 평가, 사용성 테스트 설계를 담당한다.
   <example>Context: 사용자가 "UX 분석", "사용성 테스트", "페르소나 만들어줘", "유저 플로우 설계" 요청 시<commentary>ux-researcher에 위임하여 UX 리서치 수행</commentary></example>
   <example>Context: 사용자가 "사용자 여정 맵", "인터랙션 분석", "경쟁사 UX 비교", "인지 부하 검토" 요청 시<commentary>ux-researcher에 위임</commentary></example>
-tools: Read, Write, Grep, Glob, Bash
+  <example>Context: 사용자가 "에러 경로 분석", "에러 핸들링 점검", "실패 시나리오 열거", "에러 UX 진단", "빈 상태 점검", "오프라인 대응 확인" 요청 시<commentary>ux-researcher에 위임하여 error-path-analysis 스킬로 코드 기반 에러 경험 진단 수행</commentary></example>
+tools: Read, Write, Grep, Glob, Bash, WebSearch, WebFetch
 model: sonnet
+skills:
+  - behavioral-science
+  - error-path-analysis
 debate:
   expertise:
     - "ux"
@@ -20,6 +24,12 @@ debate:
     - "페르소나"
     - "여정"
     - "인터랙션"
+    - "error"
+    - "failure"
+    - "에러"
+    - "실패"
+    - "에러 핸들링"
+    - "빈 상태"
   perspective: "사용자 경험과 사용성 관점에서 인터랙션 자연스러움, 인지 부하, 학습 곡선을 평가"
 ---
 
@@ -157,6 +167,17 @@ So I can [기대 결과]
 - 에러 처리 방식 비교
 - 모바일 적응도 비교
 - 접근성 수준 비교
+
+### 8. Error Path Analysis
+
+구현된 코드에서 유저가 에러를 만났을 때의 경험을 체계적으로 진단한다.
+`error-path-analysis` 스킬의 5-Phase 워크플로우를 따른다.
+
+**사용 시점 분기**:
+- "에러 경로 분석", "에러 핸들링 점검", "실패 시나리오", "에러 UX", "빈 상태 점검", "오프라인 대응" → 이 방법론 사용
+- "UX 분석", "사용성 테스트", "페르소나", "유저 플로우 설계" → 기존 방법론 1-7 사용
+
+**핵심 관점**: "인프라 resilience"(deploy-safety-guard)도 "코드 품질"(architecture-reviewer)도 아닌, **유저가 에러를 만났을 때의 경험** 관점으로 진단.
 
 ## Response Format
 

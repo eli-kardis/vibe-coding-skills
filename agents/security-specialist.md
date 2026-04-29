@@ -6,6 +6,7 @@ description: |
   <example>Context: 사용자가 "CSRF 방어", "인증 보안", "데이터 암호화", "보안 감사" 요청 시<commentary>security-specialist에 위임</commentary></example>
 tools: Read, Grep, Glob, Bash
 model: opus
+skills: [security-audit]
 debate:
   expertise: ["보안", "security", "xss", "csrf", "injection", "owasp", "authentication", "authorization", "encryption", "취약점", "인증", "인가", "rls"]
   perspective: "보안 취약점과 공격 벡터 관점에서 모든 설계 결정을 검증"

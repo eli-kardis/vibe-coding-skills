@@ -1,8 +1,6 @@
 ---
 name: b2b-landing
-description: B2B SaaS 랜딩 페이지 생성 스킬. 검증된 전환 최적화 구조로 랜딩 페이지를 체계적으로 생성한다.
-  This skill should be used when the user requests "랜딩 페이지 만들어줘", "B2B 랜딩", "SaaS 랜딩",
-  "landing page", "랜딩페이지", or when creating a product/service landing page.
+description: This skill should be used when the user requests "B2B 랜딩" or "SaaS 랜딩".
 ---
 
 # B2B SaaS Landing Page Builder
@@ -125,3 +123,4 @@ description: B2B SaaS 랜딩 페이지 생성 스킬. 검증된 전환 최적화
 - `references/section-guide.md` — 10개 섹션별 상세 구현 가이드 (HTML 구조, 스타일, 콘텐츠 전략)
 - `references/copy-patterns.md` — B2B SaaS 한국어 카피 패턴 (헤드라인, CTA, Pain Point 공식)
 - `references/examples.md` — Before/After 예시 3개 (나쁜 랜딩 vs 좋은 랜딩)
+- `~/.claude/skills/design-master/references/persuasion-conversion.md` — 행동경제학, 설득 심리학, 프라이싱 전략. **카피 완성 후 섹션 7 전환 체크리스트 필수 점검**

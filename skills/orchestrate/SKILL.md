@@ -1,6 +1,9 @@
 ---
 name: orchestrate
-description: Multi-agent orchestration mode. 복잡한 작업을 전문 에이전트에 위임하고 병렬 실행. "orchestrate", "오케스트레이션", "위임 모드" 요청 시 사용.
+description: |
+  Use when multiple independent tasks need coordinated delegation across agents with progress tracking.
+  "orchestrate", "오케스트레이션", "위임 모드", "에이전트 조율", "작업 분배",
+  "병렬 위임", "멀티 에이전트" 요청 시 사용.
 user-invocable: true
 ---
 
@@ -225,17 +228,17 @@ Use todos for progress tracking.
 | Edge Functions | general-purpose | sonnet | Supabase Edge Functions 생성, 배포, 디버깅 (supabase-edge-functions 스킬 참조) |
 | 테스트 작성 | test-writer | sonnet | TDD, 단위/E2E 테스트 |
 | 코드 리뷰 | code-reviewer (plugin) | opus | 품질 검증, 버그 탐지 |
-| SEO/카피 | seo-content-optimizer | haiku | 메타태그, 카피 |
-| 배포 점검 | deploy-safety-checker | haiku | 배포 전 점검, Vercel |
+| SEO | general-purpose | sonnet | seo-master 스킬 참조 |
+| 배포 점검 | general-purpose | sonnet | site-auditor 스킬 참조 |
 
 ### 워크플로우 선택
 
 | 상황 | 워크플로우 | 에이전트 순서 |
 |------|-----------|--------------|
-| 새 프로젝트 | Full | project-planner → code-architect → {전문 에이전트 병렬} → code-reviewer → deploy-safety-checker |
+| 새 프로젝트 | Full | project-planner → code-architect → {전문 에이전트 병렬} → code-reviewer → site-auditor |
 | 신기능 | Feature | code-architect → {전문 에이전트 병렬} → code-reviewer |
 | 버그 수정 | Quick | {직접 구현} → code-reviewer |
-| 배포 | Deploy | deploy-safety-checker |
+| 배포 | Deploy | site-auditor |
 
 ---
 

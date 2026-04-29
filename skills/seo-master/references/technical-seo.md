@@ -18,10 +18,11 @@ Canonical URL, 리다이렉트, 이미지 SEO, 에러 페이지 최적화
 // app/products/[id]/page.tsx
 import type { Metadata } from 'next'
 
-export async function generateMetadata({ params }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params  // Next.js 15+: params는 Promise
   return {
     alternates: {
-      canonical: `https://www.example.com/products/${params.id}`,
+      canonical: `https://www.example.com/products/${id}`,
     },
   }
 }

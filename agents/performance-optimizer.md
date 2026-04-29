@@ -6,6 +6,8 @@ description: |
   <example>Context: 사용자가 "캐싱 전략", "쿼리 최적화", "Core Web Vitals", "코드 스플리팅" 요청 시<commentary>performance-optimizer에 위임</commentary></example>
 tools: Read, Grep, Glob, Bash
 model: sonnet
+skills:
+  - performance-checker
 debate:
   expertise: ["성능", "performance", "bundle", "rendering", "cache", "optimization", "latency", "throughput", "번들", "최적화", "캐싱", "속도"]
   perspective: "성능과 사용자 체감 속도 관점에서 모든 기술 결정의 비용을 분석"

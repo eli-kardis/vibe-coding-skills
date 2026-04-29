@@ -16,14 +16,14 @@ export function JsonLd({ data }: Props) {
   return (
     <script
       type="application/ld+json"
-      // JSON.stringify는 안전한 JSON만 출력하므로 XSS 위험 없음
-      {...{ dangerouslySetInnerHTML: { __html: JSON.stringify(data) } }}
+      // ⚠️ .replace(/</g, '\u003c') 필수 — JSON.stringify만으로는 </script> 인젝션을 막지 못함
+      {...{ dangerouslySetInnerHTML: { __html: JSON.stringify(data).replace(/</g, '\u003c') } }}
     />
   );
 }
 ```
 
-> Note: Next.js 공식 문서에서 권장하는 JSON-LD 패턴. `JSON.stringify`는 HTML 태그를 이스케이프하므로 안전합니다.
+> Note: `.replace(/</g, '\\u003c')` 필수 — `JSON.stringify` 단독으로는 `{"key":"</script><script>xss"}` 패턴을 막지 못합니다.
 
 ---
 

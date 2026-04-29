@@ -9,7 +9,6 @@ model: sonnet
 color: cyan
 skills:
   - test-driven-development
-  - test-templates
   - webapp-testing
 debate:
   expertise:

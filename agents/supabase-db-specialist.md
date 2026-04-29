@@ -7,8 +7,7 @@ description: |
 tools: Read, Edit, Write, Bash, Grep, Glob
 model: opus
 color: green
-skills:
-  - supabase-postgres-best-practices
+skills: []
 debate:
   expertise:
     - "database"

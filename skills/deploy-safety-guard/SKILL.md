@@ -1,6 +1,7 @@
 ---
 name: deploy-safety-guard
-description: 기업 배포 5단계 안전장치 점검 스킬. 운영 환경의 안정성과 비용 통제를 위한 백엔드/인프라 점검. "배포 안전 점검", "운영 체크", "인프라 검증", "Sentry 확인", "환경변수 검증", "백엔드 점검" 요청 시 사용.
+description: '"배포 안전 점검", "운영 체크", "인프라 검증", "Sentry 확인", "환경변수 검증", "백엔드 점검" 요청 시 사용.'
+user-invocable: false
 ---
 
 # Deploy Safety Guard
@@ -50,19 +51,7 @@ grep -rn "ErrorBoundary\|error.tsx" --include="*.tsx" | head -5
 grep -rn "SENTRY_DSN\|NEXT_PUBLIC_SENTRY" --include="*.ts" --include="*.tsx" --include=".env*" | head -5
 ```
 
-**권장 패턴:**
-```typescript
-// sentry.client.config.ts
-Sentry.init({
-  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-  environment: process.env.NODE_ENV,
-  tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
-  beforeSend(event) {
-    // PII 필터링
-    return event;
-  },
-});
-```
+**권장 패턴:** [references/observability.md](references/observability.md) 참조
 
 ---
 
@@ -231,7 +220,7 @@ API 남용 방지 및 비용 통제 메커니즘을 확인합니다.
 
 **체크리스트:**
 - [ ] Rate Limiting 구현 (IP/사용자별)
-- [ ] API 비용 상한 설정 (월간/일간)
+- [ ] API 비용 상한 설정 (월간/일간) — **(수동) 외부 대시보드에서 확인**
 - [ ] Idempotency Key 적용 (결제/중요 작업)
 - [ ] 요청 크기 제한 (bodyParser limit)
 - [ ] 동시 요청 수 제한
@@ -295,7 +284,7 @@ LLM API 사용 시 토큰 비용과 안정성을 관리합니다.
 - [ ] 입력 길이 검증 (토큰 수 제한)
 - [ ] 컨텍스트 압축/요약 전략
 - [ ] 토큰 사용량 로깅
-- [ ] 비용 알림 설정 (월간 상한)
+- [ ] 비용 알림 설정 (월간 상한) — **(수동) 외부 대시보드에서 확인**
 
 ```bash
 # max_tokens 설정 확인

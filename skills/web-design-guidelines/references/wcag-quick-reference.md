@@ -538,3 +538,270 @@ function ToastContainer() {
 | 8 | 페이지 제목 고유 | 2.4.2 | MEDIUM |
 | 9 | 링크 목적 명확 | 2.4.4 | MEDIUM |
 | 10 | 모션 제어 | 2.3.3 | MEDIUM |
+
+---
+
+## WCAG 2.2 신규 기준 (2023.10 확정, AA 준수 필수)
+
+### 목차
+- [2.4.11 Focus Not Obscured](#2411-focus-not-obscured)
+- [2.5.7 Dragging Movements](#257-dragging-movements)
+- [2.5.8 Target Size Minimum](#258-target-size-minimum)
+- [3.2.6 Consistent Help](#326-consistent-help)
+- [3.3.7 Redundant Entry](#337-redundant-entry)
+- [3.3.8 Accessible Authentication](#338-accessible-authentication)
+
+---
+
+### 2.4.11 Focus Not Obscured (AA)
+
+**기준**: 키보드 포커스된 컴포넌트가 다른 콘텐츠에 의해 완전히 가려지지 않아야 함.
+
+**흔한 위반 패턴**: sticky header/footer가 포커스 이동 시 해당 요소를 가림.
+
+```css
+/* Good: scroll-padding으로 sticky header 높이 확보 */
+html {
+  scroll-padding-top: 80px; /* header 높이와 일치 */
+}
+
+/* sticky header가 있는 레이아웃 */
+header {
+  position: sticky;
+  top: 0;
+  height: 80px;
+  z-index: 100;
+}
+```
+
+```tsx
+// Good: IntersectionObserver로 포커스 가시성 확인
+function useEnsureFocusVisible(headerHeight: number) {
+  useEffect(() => {
+    function handleFocus(e: FocusEvent) {
+      const el = e.target as HTMLElement;
+      const rect = el.getBoundingClientRect();
+      if (rect.top < headerHeight) {
+        window.scrollBy({ top: rect.top - headerHeight - 8, behavior: 'smooth' });
+      }
+    }
+    document.addEventListener('focusin', handleFocus);
+    return () => document.removeEventListener('focusin', handleFocus);
+  }, [headerHeight]);
+}
+```
+
+---
+
+### 2.5.7 Dragging Movements (A)
+
+**기준**: 드래그로 수행하는 모든 기능에 드래그 없이 수행할 수 있는 단일 포인터 대안 제공.
+
+**적용 대상**: 칸반 보드, 슬라이더, 정렬 가능한 리스트, 분할 패널 등.
+
+```tsx
+// Good: dnd-kit + 키보드 대안 버튼
+import { useSortable } from '@dnd-kit/sortable';
+
+function SortableItem({ id, title, onMoveUp, onMoveDown, isFirst, isLast }) {
+  const { attributes, listeners, setNodeRef, transform } = useSortable({ id });
+
+  return (
+    <div ref={setNodeRef} {...attributes}>
+      {/* 드래그 핸들 */}
+      <button {...listeners} aria-label={`${title} 드래그하여 순서 변경`}>
+        ⠿
+      </button>
+
+      <span>{title}</span>
+
+      {/* 키보드/클릭 대안 — WCAG 2.5.7 필수 */}
+      <div role="group" aria-label="순서 변경">
+        <button
+          onClick={onMoveUp}
+          disabled={isFirst}
+          aria-label={`${title}을 위로 이동`}
+        >
+          ↑
+        </button>
+        <button
+          onClick={onMoveDown}
+          disabled={isLast}
+          aria-label={`${title}을 아래로 이동`}
+        >
+          ↓
+        </button>
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+### 2.5.8 Target Size Minimum (AA)
+
+**기준**: 포인터 입력의 타겟 크기 최소 24×24 CSS 픽셀.
+
+> **주의**: WCAG 2.5.8(24×24px)과 Apple HIG(44×44pt), Android HIG(48×48dp)는 다른 기준.
+> 프로덕션에서는 44px+ 권장, WCAG 법적 기준은 24px.
+
+```css
+/* WCAG 최소 기준 */
+.interactive-min {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+/* 권장 기준 (Apple HIG 기반) */
+.interactive-recommended {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* 아이콘 버튼: 시각적 크기는 작게, 터치 영역은 크게 */
+.icon-button {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+.icon-button::before {
+  content: '';
+  position: absolute;
+  inset: -14px; /* 44px 터치 영역 */
+}
+```
+
+```tsx
+// Good: Tailwind로 최소 터치 타겟 보장
+<button className="min-h-[44px] min-w-[44px] flex items-center justify-center">
+  <CloseIcon className="h-4 w-4" />
+</button>
+```
+
+---
+
+### 3.2.6 Consistent Help (A)
+
+**기준**: 여러 페이지에서 도움말 메커니즘이 제공되면 각 페이지에서 동일한 상대적 위치에 있어야 함.
+
+```tsx
+// Good: 전역 레이아웃에서 도움말 위치 고정
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <header>
+        <nav>
+          {/* 도움말 링크는 항상 nav 마지막에 위치 */}
+          <a href="/help">도움말</a>
+          <a href="/contact">문의하기</a>
+        </nav>
+      </header>
+      <main>{children}</main>
+      <footer>
+        {/* 또는 footer에 고정 — 페이지마다 일관 */}
+        <a href="/help">고객센터</a>
+        <a href="tel:1588-0000">전화 문의</a>
+      </footer>
+    </>
+  );
+}
+
+// Good: 고정 FAB (Floating Action Button) — 위치 고정으로 일관성 충족
+function HelpFAB() {
+  return (
+    <button
+      className="fixed bottom-6 right-6 z-50 rounded-full bg-blue-600 p-4 shadow-lg"
+      aria-label="도움말 열기"
+    >
+      ?
+    </button>
+  );
+}
+```
+
+---
+
+### 3.3.7 Redundant Entry (A)
+
+**기준**: 동일한 프로세스에서 이전에 입력한 정보를 다시 입력하도록 요구하지 않아야 함.
+
+```tsx
+// Good: 이전 단계 입력값 자동 채움
+function CheckoutStep2({ previousData }: { previousData: ShippingData }) {
+  const [billingData, setBillingData] = useState(previousData);
+
+  return (
+    <form>
+      <h2>결제 정보</h2>
+
+      {/* 배송지 = 청구지 체크박스 */}
+      <label>
+        <input
+          type="checkbox"
+          onChange={(e) => {
+            if (e.target.checked) {
+              setBillingData(previousData); // 이전 입력값 자동 채움
+            }
+          }}
+        />
+        배송지와 동일
+      </label>
+
+      <input
+        name="name"
+        defaultValue={billingData.name}
+        autoComplete="billing name"
+      />
+      <input
+        name="address"
+        defaultValue={billingData.address}
+        autoComplete="billing street-address"
+      />
+    </form>
+  );
+}
+```
+
+---
+
+### 3.3.8 Accessible Authentication (AA)
+
+**기준**: 인증 과정에서 인지 기능 테스트(CAPTCHA, 퍼즐, 암호 기억 등)를 요구하지 않거나 대안을 제공해야 함.
+
+```tsx
+// Bad: 인지 기능 테스트만 있는 인증
+<form>
+  <input type="text" placeholder="CAPTCHA 입력" />
+  <img src="/captcha.png" alt="CAPTCHA" /> {/* 대안 없음 */}
+</form>
+
+// Good: Passkey / 매직링크 대안 제공
+function AuthOptions() {
+  return (
+    <div>
+      {/* 1순위: Passkey (인지 기능 테스트 없음) */}
+      <button onClick={signInWithPasskey}>
+        Passkey로 로그인
+      </button>
+
+      {/* 2순위: 이메일 매직링크 */}
+      <button onClick={sendMagicLink}>
+        이메일로 로그인 링크 받기
+      </button>
+
+      {/* 3순위: OAuth */}
+      <button onClick={signInWithGoogle}>
+        Google로 로그인
+      </button>
+
+      {/* 비밀번호 사용 시: 복사-붙여넣기 허용 필수 */}
+      <input
+        type="password"
+        autoComplete="current-password"
+        // onPaste 차단 금지 — WCAG 3.3.8 위반
+      />
+    </div>
+  );
+}
+```

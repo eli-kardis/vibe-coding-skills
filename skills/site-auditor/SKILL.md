@@ -1,12 +1,12 @@
 ---
 name: site-auditor
-description: This skill should be used for comprehensive site auditing that combines performance, design, SEO, and backend safety checks in one run. Use when the user requests "전체 점검", "사이트 검증", "배포 전 종합 점검", "audit", or wants to run all checks before deployment.
+description: This skill should be used for comprehensive site auditing that combines performance, design, SEO, backend safety, and security checks in one run. Use when the user requests "전체 점검", "사이트 검증", "배포 전 종합 점검", "audit", or wants to run all checks before deployment.
 user-invocable: true
 ---
 
 # Site Auditor
 
-performance-checker, web-design-guidelines, seo-master, deploy-safety-guard를 순차적으로 실행하는 통합 점검 스킬.
+performance-checker, web-design-guidelines, seo-master, deploy-safety-guard, security-audit를 **병렬로** 실행하는 통합 점검 스킬.
 
 ---
 
@@ -14,114 +14,127 @@ performance-checker, web-design-guidelines, seo-master, deploy-safety-guard를 �
 
 실행 전 프로젝트 루트를 확인하고, `package.json` 존재 여부로 프로젝트 타입을 파악한다.
 
-### Phase 1: Performance Check
+### Step 1: 5개 Phase를 Task 도구로 동시 호출
 
-**실행 방법:**
-1. `~/.claude/skills/performance-checker/SKILL.md` 파일을 읽는다
-2. SKILL.md의 Workflow 섹션에 정의된 단계를 순서대로 실행한다:
-   - 빌드 검증 (`next build` 또는 해당 빌드 명령어)
-   - 번들 크기 분석 (`@next/bundle-analyzer` 또는 빌드 출력 파싱)
-   - 파일 무결성 점검 (깨진 import, 미사용 파일 검출)
-   - 코드 품질 확인 (lint, TypeScript 에러)
-3. 결과를 다음 형식으로 수집한다:
+Phase 간 의존성이 없으므로 **반드시 하나의 메시지에서 5개 Task를 병렬로 호출**한다.
 
 ```
-phase1_result = {
-  score: number,       // 0-100
-  issues: string[],    // 발견된 문제 목록
-  critical: string[],  // 배포 차단 문제
-  warnings: string[],  // 경고 (배포 가능)
-}
+단일 메시지에서 동시에 5개 Task 호출:
+
+Task(subagent_type="general-purpose", name="performance-checker", run_in_background=true)
+Task(subagent_type="general-purpose", name="ui-accessibility-checker", run_in_background=true)
+Task(subagent_type="general-purpose", name="seo-checker", run_in_background=true)
+Task(subagent_type="general-purpose", name="backend-safety-checker", run_in_background=true)
+Task(subagent_type="security-specialist", name="security-auditor", run_in_background=true)
 ```
 
-**에러 처리:** 빌드 실패, 패키지 미설치 등으로 Phase 1이 실패하면 해당 Phase 결과를 `{ score: 0, issues: ["Phase 1 failed: {에러 메시지}"], critical: ["Build verification failed"] }`로 기록하고 Phase 2로 진행한다.
+각 에이전트에게 전달할 프롬프트는 아래 Phase 설명을 포함한다.
+
+### Phase 1: Performance Check (에이전트 프롬프트)
+
+`~/.claude/skills/performance-checker/SKILL.md`를 읽고, Workflow 섹션에 정의된 단계를 실행한다:
+- 빌드 검증 (`next build` 또는 해당 빌드 명령어)
+- 번들 크기 분석 (`@next/bundle-analyzer` 또는 빌드 출력 파싱)
+- 파일 무결성 점검 (깨진 import, 미사용 파일 검출)
+- 코드 품질 확인 (lint, TypeScript 에러)
+
+결과 형식:
+```
+{ score: number, issues: string[], critical: string[], warnings: string[] }
+```
+
+에러 처리: 빌드 실패 시 `{ score: 0, critical: ["Build verification failed"] }`로 기록.
 
 ---
 
-### Phase 2: UI/Accessibility Check
+### Phase 2: UI/Accessibility Check (에이전트 프롬프트)
 
-**실행 방법:**
-1. `~/.claude/skills/web-design-guidelines/SKILL.md` 파일을 읽는다
-2. SKILL.md의 Rules 섹션에 정의된 100+ 규칙을 기반으로 검증한다:
-   - 접근성: alt 속성, outline, 키보드 네비게이션, ARIA 라벨
-   - 폼: label 연결, autocomplete, 에러 메시지
-   - 애니메이션: prefers-reduced-motion, transition 값
-   - 색상/대비: WCAG AA 4.5:1 기준
-   - 성능: virtualization, font-display, lazy loading
-   - React/Next.js 패턴: hydration 불일치, key prop
-3. 프로젝트의 `app/` 또는 `src/` 디렉토리 내 `.tsx`, `.jsx` 파일을 대상으로 검사한다
-4. 위반 항목을 `file:line` 형식으로 수집한다
+`~/.claude/skills/web-design-guidelines/SKILL.md`를 읽고, Rules 섹션의 100+ 규칙을 기반으로 검증한다:
+- 접근성: alt 속성, outline, 키보드 네비게이션, ARIA 라벨
+- 폼: label 연결, autocomplete, 에러 메시지
+- 애니메이션: prefers-reduced-motion, transition 값
+- 색상/대비: WCAG AA 4.5:1 기준
+- 성능: virtualization, font-display, lazy loading
+- React/Next.js 패턴: hydration 불일치, key prop
 
+대상: `app/` 또는 `src/` 디렉토리 내 `.tsx`, `.jsx` 파일. 위반 항목을 `file:line` 형식으로 수집.
+
+결과 형식:
 ```
-phase2_result = {
-  score: number,
-  violations: Array<{ rule: string, file: string, line: number, severity: "error" | "warning" }>,
-  critical: string[],
-  warnings: string[],
-}
+{ score: number, violations: Array<{ rule, file, line, severity }>, critical: string[], warnings: string[] }
 ```
 
-**에러 처리:** 소스 파일이 없거나 접근 불가 시 `{ score: 0, issues: ["No source files found"], critical: [] }`로 기록하고 Phase 3로 진행한다.
+에러 처리: 소스 파일 없을 시 `{ score: 0, issues: ["No source files found"] }`로 기록.
 
 ---
 
-### Phase 3: SEO Check
+### Phase 3: SEO Check (에이전트 프롬프트)
 
-**실행 방법:**
-1. `~/.claude/skills/seo-master/SKILL.md` 파일을 읽는다
-2. SKILL.md의 체크리스트를 기반으로 검증한다:
-   - 메타데이터: title, description, viewport 설정
-   - OG 이미지: og:image, twitter:card 설정
-   - sitemap/robots: `public/sitemap.xml`, `public/robots.txt` 존재
-   - 구조화 데이터: JSON-LD 스키마 확인
-   - favicon: `app/favicon.ico` 또는 `public/favicon.ico`
-3. `references/` 디렉토리의 상세 가이드를 참조하여 심층 검증:
-   - `references/seo-checklist.md`: 전체 SEO 항목
-   - `references/technical-seo.md`: canonical, redirect, 에러 페이지
-   - `references/io-optimization.md`: 이미지, 폰트 최적화
-   - `references/advanced-json-ld.md`: 구조화 데이터 상세
+`~/.claude/skills/seo-master/SKILL.md`를 읽고, 체크리스트를 기반으로 검증한다:
+- 메타데이터: title, description, viewport 설정
+- OG 이미지: og:image, twitter:card 설정
+- sitemap/robots: `public/sitemap.xml`, `public/robots.txt` 존재
+- 구조화 데이터: JSON-LD 스키마 확인
+- favicon: `app/favicon.ico` 또는 `public/favicon.ico`
 
+상세 참조: `references/seo-checklist.md`, `references/technical-seo.md`, `references/io-optimization.md`, `references/advanced-json-ld.md`
+
+결과 형식:
 ```
-phase3_result = {
-  score: number,
-  issues: string[],
-  critical: string[],
-  warnings: string[],
-}
+{ score: number, issues: string[], critical: string[], warnings: string[] }
 ```
 
-**에러 처리:** Next.js 프로젝트가 아닌 경우 기본 HTML SEO 항목만 점검하고, 해당 사항 없는 항목은 skip으로 기록한다.
+에러 처리: Next.js가 아닌 경우 기본 HTML SEO 항목만 점검, 해당 없는 항목은 skip.
 
 ---
 
-### Phase 4: Backend Safety Check
+### Phase 4: Backend Safety Check (에이전트 프롬프트)
 
-**실행 방법:**
-1. `~/.claude/skills/deploy-safety-guard/SKILL.md` 파일을 읽는다
-2. SKILL.md의 5단계 점검을 순서대로 실행한다:
-   - Step 1: 가시성 확보 (Sentry 연동 확인)
-   - Step 2: 환경변수 검증 (t3-env, .env.example)
-   - Step 3: 가용성 가드레일 (Timeout, 재시도)
-   - Step 4: 자원/비용 통제 (Rate Limit, Idempotency)
-   - Step 5: LLM 토큰 관리 (max_tokens, 입력 검증)
-3. 각 Step의 bash 명령어를 실행하고 결과를 수집한다
-4. `references/` 디렉토리의 상세 가이드를 참조하여 개선안 제시:
-   - `references/observability.md`
-   - `references/env-validation.md`
-   - `references/resilience.md`
-   - `references/rate-limiting.md`
-   - `references/token-management.md`
+`~/.claude/skills/deploy-safety-guard/SKILL.md`를 읽고, 5단계 점검을 실행한다:
+- Step 1: 가시성 확보 (Sentry 연동 확인)
+- Step 2: 환경변수 검증 (t3-env, .env.example)
+- Step 3: 가용성 가드레일 (Timeout, 재시도)
+- Step 4: 자원/비용 통제 (Rate Limit, Idempotency)
+- Step 5: LLM 토큰 관리 (max_tokens, 입력 검증)
 
+상세 참조: `references/observability.md`, `references/env-validation.md`, `references/resilience.md`, `references/rate-limiting.md`, `references/token-management.md`
+
+결과 형식:
 ```
-phase4_result = {
-  score: number,       // 0-50 (deploy-safety-guard 기준)
-  issues: string[],
-  critical: string[],
-  warnings: string[],
-}
+{ score: number, issues: string[], critical: string[], warnings: string[] }
 ```
 
-**에러 처리:** Supabase CLI 미설치, Redis 미사용 등 해당 없는 항목은 "N/A"로 기록하고 점수에서 제외한다.
+에러 처리: Supabase CLI 미설치 등 해당 없는 항목은 "N/A"로 기록, 점수에서 제외.
+
+---
+
+### Phase 5: Security Audit (에이전트 프롬프트)
+
+다음 4개 파일을 순서대로 읽고 3-Layer 보안 감사를 실행한다:
+1. `~/.claude/skills/security-audit/SKILL.md` — 워크플로우 및 등급 기준
+2. `~/.claude/skills/security-audit/references/layer1-auto-scan.md` — L1 상세 패턴
+3. `~/.claude/skills/security-audit/references/layer2-code-review.md` — L2 Grep 패턴
+4. `~/.claude/skills/security-audit/references/layer3-architecture.md` — L3 체크리스트
+
+references 파일 없이는 Grep 패턴이 없어 형식적 감사에 그침 — 반드시 읽을 것.
+
+- Layer 1: 자동 스캔 (의존성 취약점, Secret 노출, 보안헤더, 위험 패턴, .env 추적, HTTPS, 클라이언트 번들 Secret, Supply Chain, 어드민 페이지 열거)
+- Layer 2: 코드 리뷰 (XSS, SQLi, CSRF, CORS, SSRF, 파일업로드, Open Redirect, Mass Assignment, 에러 노출, Cookie/세션, Cryptography, Deserialization, IDOR, Prototype Pollution, Server Actions, LLM Prompt Injection)
+- Layer 3: 아키텍처 리뷰 (AuthN/AuthZ, RBAC/테넌트격리, 최소권한, Rate Limit, Audit Log, Secret Rotation, Privacy, Software Integrity, Security Monitoring, Insecure Design)
+
+결과 형식:
+```
+{ grade: "A"~"F", layers: { l1: { passed: N, total: 9 }, l2: { passed: N, total: 16 }, l3: { passed: N, total: 10 } }, critical: string[], high: string[], medium: string[], low: string[] }
+# Note: 1-9(어드민 페이지 열거)는 열거 전용이므로 passed 카운트에서 제외 (N/A와 동일 처리)
+```
+
+에러 처리: 해당 없는 항목(파일업로드 없음, 멀티테넌트 아님 등)은 N/A로 기록, 총 항목 수에서 제외.
+
+**Note:** Phase 4(Backend Safety)와 Rate Limit, Secret 관련 항목이 관점 다르게 중복될 수 있음. 리포트 통합 시 교차참조 표기.
+
+### Step 2: 결과 수집
+
+5개 에이전트가 모두 완료되면 각 결과를 수집한다. `TaskOutput`으로 백그라운드 에이전트 결과를 확인.
 
 ---
 
@@ -178,10 +191,29 @@ phase4_result = {
 ## 4. Backend Safety ({phase4 점수}/25)
 {phase4 결과 요약}
 
+**종합 점수: {총점}/100**
+
+---
+
+## 5. Security Audit (별도 등급: {A~F})
+
+> 기존 100점 체계와 독립. security-audit 스킬 자체 등급 기준 적용.
+
+### Layer 1: 자동 스캔 ({N}/9 통과)
+{phase5 L1 결과}
+
+### Layer 2: 코드 리뷰 ({N}/16 통과)
+{phase5 L2 결과 — 상위 항목}
+
+### Layer 3: 아키텍처 리뷰 ({N}/10 통과)
+{phase5 L3 결과}
+
+**Phase 4와 겹치는 항목:** Rate Limit(비용 vs 보안), Secret(검증 vs 노출) — 관점 차이 교차참조
+
 ---
 
 ## 긴급 조치 (배포 전 필수)
-{모든 Phase의 critical 항목 통합 목록}
+{모든 Phase(1~5)의 critical 항목 통합 목록}
 
 ## 권장 조치 (1주 내)
 {보안/접근성 관련 warnings}
@@ -209,8 +241,10 @@ phase4_result = {
 | Phase 간 점수 불균형 | 특정 영역 집중 개발 | 가장 낮은 Phase 우선 개선 |
 | N/A 항목 처리 혼란 | LLM 미사용 등 해당 없는 항목 | 점수 재배분 공식 적용 |
 | 개별 스킬과 결과 불일치 | 스킬 버전/설정 차이 | 개별 스킬 직접 실행으로 비교 |
-| 감사 시간 과다 (10분+) | 대규모 프로젝트 | Phase별 병렬 실행 |
+| 에이전트 하나가 실패 | 빌드 에러, 파일 없음 등 | 실패한 Phase만 재실행, 나머지 결과는 유지 |
 | Critical 항목인데 등급 높음 | Critical 기반 하향 규칙 미적용 | scoring-methodology 재확인 |
+| Security와 Backend Safety 중복 보고 | Rate Limit/Secret이 관점 다르게 두 번 나옴 | 의도된 동작 — 리포트에서 교차참조 표기 |
+| Security 등급만 F | 보안 취약점 Critical 3건 이상 | 종합 등급은 별도이나 배포 차단 권고 |
 
 ## Anti-patterns
 

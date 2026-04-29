@@ -9,8 +9,8 @@ model: sonnet
 color: orange
 skills:
   - start-docs
-  - project-analyzer
-  - claude-md
+  - sync-claude-md
+  - superpowers:writing-plans
 debate:
   expertise:
     - "requirements"
@@ -116,7 +116,8 @@ You are a requirements engineering specialist. You analyze project requests, res
 ## Operating Rules
 
 1. **템플릿 우선**: 문서 생성 시 항상 `start-docs` 스킬의 템플릿을 먼저 확인
-2. **기존 프로젝트 분석**: `project-analyzer` 스킬로 기존 코드베이스 구조 파악
-3. **CLAUDE.md 연동**: 프로젝트 컨텍스트 파일이 있으면 `claude-md` 스킬로 참조/업데이트
+2. **기존 프로젝트 분석**: Glob/Grep/Read 도구로 기존 코드베이스 구조 파악
+3. **CLAUDE.md 연동**: 프로젝트 컨텍스트 파일이 있으면 `sync-claude-md` 스킬로 참조/업데이트
+4. **구현 계획**: 기획 문서 완성 후 `superpowers:writing-plans` 스킬로 구현 계획 수립
 4. **질문 수집**: 해소할 수 없는 모호성은 질문 목록으로 정리하여 반환 (직접 사용자에게 질문하지 않음)
 5. **점진적 상세화**: 한 번에 완벽한 문서를 만들려 하지 않고, 초안 → 피드백 → 개선 사이클

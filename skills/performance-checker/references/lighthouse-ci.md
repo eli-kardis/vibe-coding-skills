@@ -20,10 +20,10 @@ jobs:
   lighthouse:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Use Node.js 20.x
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
@@ -35,7 +35,7 @@ jobs:
         run: npm run build
 
       - name: Install Lighthouse CI
-        run: npm install -g @lhci/cli@0.12.0
+        run: npm install -g @lhci/cli@latest
 
       - name: Run Lighthouse CI
         run: lhci autorun
@@ -64,7 +64,7 @@ jobs:
   "ci": {
     "collect": {
       "startServerCommand": "npm run start",
-      "startServerReadyPattern": "ready on",
+      "startServerReadyPattern": "ready on|started server on",
       "startServerReadyTimeout": 30000,
       "url": [
         "http://localhost:3000",
@@ -82,7 +82,8 @@ jobs:
         "categories:seo": ["warn", { "minScore": 0.9 }],
         "first-contentful-paint": ["warn", { "maxNumericValue": 2000 }],
         "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }],
-        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }]
+        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }],
+        "interaction-to-next-paint": ["warn", { "maxNumericValue": 200 }]
       }
     },
     "upload": {
@@ -131,14 +132,10 @@ jobs:
 ```json
 {
   "assertions": {
-    // 성능 90점 미만이면 경고
     "categories:performance": ["warn", { "minScore": 0.9 }],
-
-    // 접근성 100점 아니면 빌드 실패
     "categories:accessibility": ["error", { "minScore": 1 }],
-
-    // LCP 2.5초 초과하면 빌드 실패
-    "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }]
+    "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }],
+    "interaction-to-next-paint": ["warn", { "maxNumericValue": 200 }]
   }
 }
 ```
@@ -178,28 +175,23 @@ npm run build
 
 PR에서 변경된 파일과 관련된 페이지만 테스트하여 CI 시간 단축
 
-### 개념적 접근
-1. `tj-actions/changed-files`로 변경된 파일 목록 추출
-2. 의존성 그래프 분석으로 영향받는 페이지 식별
-3. 해당 페이지 URL만으로 `lhci collect` 실행
-
 ### 워크플로우 예시
 ```yaml
 jobs:
   lighthouse:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Get changed files
         id: changed-files
-        uses: tj-actions/changed-files@v40
+        uses: tj-actions/changed-files@v44
 
       - name: Generate test URLs
         id: urls
         run: |
-          # 변경된 파일에서 페이지 URL 추출하는 스크립트
-          node scripts/generate-lighthouse-urls.js "${{ steps.changed-files.outputs.all_changed_files }}"
+          node scripts/generate-lighthouse-urls.js \
+            "${{ steps.changed-files.outputs.all_changed_files }}"
 
       - name: Run Lighthouse CI
         run: |
@@ -253,7 +245,7 @@ env:
 ## 8. 로컬 테스트
 
 ```bash
-# Lighthouse CI CLI 설치
+# Lighthouse CI CLI 설치 (최신 버전)
 npm install -g @lhci/cli
 
 # 수집 (서버 자동 시작)
@@ -272,7 +264,8 @@ lhci autorun --config=lighthouserc.json
 
 | 문제 | 해결 방법 |
 |------|----------|
-| 서버 시작 타임아웃 | `startServerReadyTimeout` 증가 |
+| 서버 시작 타임아웃 | `startServerReadyTimeout` 증가 (60000ms) |
 | 불안정한 점수 | `numberOfRuns: 5`로 평균 사용 |
 | 메모리 부족 | GitHub Actions runner 업그레이드 |
 | HTTPS 필요 | `--chrome-flags="--ignore-certificate-errors"` |
+| INP assertion 미지원 | `@lhci/cli` 0.13+ 버전 확인 |

@@ -8,8 +8,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 model: sonnet
 color: magenta
 skills:
-  - frontend-design
-  - design-master
+  - document-skills:frontend-design
   - web-design-guidelines
 debate:
   expertise:

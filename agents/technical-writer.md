@@ -8,6 +8,8 @@ tools: Read, Write, Grep, Glob
 model: haiku
 skills:
   - start-docs
+  - document-skills:docx
+  - document-skills:doc-coauthoring
 debate:
   expertise:
     - "documentation"

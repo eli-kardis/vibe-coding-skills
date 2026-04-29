@@ -1,13 +1,13 @@
 ---
 name: commit
-description: 안전한 git 커밋 워크플로우. TypeScript/ESLint 검증 후 민감파일 제외하여 커밋. "커밋", "commit", "/commit" 요청 시 사용.
+description: '"커밋", "commit", "/commit" 요청 시 사용.'
 user-invocable: true
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(npx tsc:*), Bash(npx eslint:*)
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(npx tsc:*), Bash(npx eslint:*), Read, Write
 ---
 
 # 안전한 Git 커밋 워크플로우
 
-사용자가 "커밋", "commit", "/commit"을 요청하면 아래 3단계를 순서대로 실행한다.
+사용자가 "커밋", "commit", "/commit"을 요청하면 아래 4단계를 순서대로 실행한다.
 
 ---
 
@@ -111,6 +111,50 @@ EOF
 
 - `git status`로 커밋 결과를 확인한다.
 - **절대 `git push`하지 않는다.** 푸시는 사용자가 명시적으로 요청할 때만 수행한다.
+
+---
+
+## Phase 4: 세션 노트 캡처
+
+커밋 성공 후, 이번 커밋 범위의 작업에서 **주목할 만한 지식**이 있었는지 판단한다.
+
+### 캡처 기준 (하나라도 해당하면 기록)
+
+| 기준 | 예시 |
+|------|------|
+| 디버깅에 상당한 시간 소요 | "next/image 외부 도메인 설정 누락으로 2시간 삽질" |
+| 공식 문서에 없는 동작 발견 | "Supabase RLS에서 service_role은 정책 무시" |
+| 라이브러리/API 특이 동작 | "Stripe 웹훅은 raw body 필요, bodyParser 꺼야 함" |
+| 재사용 가능한 패턴 | "낙관적 업데이트 + 롤백 패턴" |
+| 워크어라운드 | "sweph는 ESM import 불가, require 필수" |
+
+### 해당 없으면
+
+대부분의 커밋은 해당 없다. **조용히 스킵**하고 Phase 4를 언급하지 않는다.
+
+### 기록 방법
+
+프로젝트 루트의 `.claude/session-notes.md`에 **append** 한다. 파일이 없으면 생성한다.
+
+```markdown
+### 변경유형: 커밋 제목 (커밋해시 앞7자, YYYY-MM-DD HH:MM)
+- 배운 점/발견한 것을 1~3줄로 기록
+- 왜 중요한지 괄호로 부연 (다음에 같은 실수 방지 등)
+```
+
+**예시:**
+
+```markdown
+### 기능: 결제 웹훅 연동 (a1b2c3d, 2026-02-25 14:32)
+- Stripe 웹훅 서명 검증에 raw body 필요 → Next.js App Router에서 bodyParser 끄는 법 발견
+- 멱등성 키로 웹훅 재시도 중복 처리 (Stripe은 최대 3일간 재시도)
+```
+
+### 주의
+
+- 기존 내용을 **절대 덮어쓰지 않는다** (append only)
+- 한 커밋당 **최대 3줄**. 장황하게 쓰지 않는다
+- 코드 블록은 넣지 않는다 (핵심만 자연어로)
 
 ---
 

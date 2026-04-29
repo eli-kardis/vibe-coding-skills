@@ -1,6 +1,10 @@
 ---
 name: debate
-description: 에이전트 간 수평 토론을 실행하여 다양한 전문가 관점에서 주제를 분석합니다.
+description: |
+  Use when a topic needs multi-perspective expert analysis before making a decision.
+  "토론해줘", "다각도 분석", "전문가 토론", "/debate", "찬반 검토", "여러 관점에서 봐줘",
+  "장단점 비교", "의사결정 도와줘" 요청 시 사용.
+  단일 관점으로는 판단이 어렵고, 다양한 전문가 시각에서 주제를 검토·토론해야 할 때 사용.
 ---
 
 # Debate Skill — 전문가 토론 실행 프로토콜

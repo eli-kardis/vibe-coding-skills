@@ -43,7 +43,7 @@
 | "SEO 점검", "메타태그" | seo-master | 1 |
 | "TDD", "테스트 주도" | test-driven-development | 1 |
 | "코드 리뷰", "품질 검사" | codebase-analyzer | 1 |
-| "성능 점검", "빌드 체크" | performance-checker | 1 |
+| "성능 점검", "빌드 체크" | site-auditor | 1 |
 | "전체 점검", "사이트 검증" | site-auditor | 1 |
 | "UI 검증", "접근성 검사" | web-design-guidelines | 1 |
 | "프로젝트 시작", "기획 문서" | start-docs | 1 |
@@ -52,7 +52,7 @@
 | "토론", "debate" | debate | 1 |
 | "MCP 서버 만들기" | mcp-builder | 1 |
 | "Edge Function" | supabase-edge-functions | 1 |
-| "배포 안전 점검" | deploy-safety-guard | 1 |
+| "배포 안전 점검" | site-auditor | 1 |
 | "스킬 찾기" | find-skills | 1 |
 | "새 기능 구현" | feature-dev | 2 |
 
@@ -101,8 +101,6 @@ Task(subagent_type="general-purpose", model="opus", prompt="...")
 | test-writer | 테스트 코드 작성 | sonnet |
 | code-reviewer | 코드 품질 검증 | opus |
 | project-planner | 프로젝트 기획 | sonnet |
-| seo-content-optimizer | SEO/카피 | haiku |
-| deploy-safety-checker | 배포 전 점검 | haiku |
 | performance-optimizer | 성능 최적화 | sonnet |
 | api-architect | API 설계 | sonnet |
 | security-specialist | 보안 감사 | sonnet |
@@ -129,7 +127,7 @@ Phase 3: 구현 (병렬)
 
 Phase 4: 검증
   code-reviewer (opus) → 코드 리뷰
-  deploy-safety-checker (haiku) → 배포 점검
+  site-auditor (스킬) → 종합 점검/배포
 ```
 
 ### 기능 추가 워크플로우

@@ -6,6 +6,8 @@ description: |
   <example>Context: 사용자가 "인증 흐름", "API 버전 관리", "에러 핸들링 전략", "백엔드 구조" 요청 시<commentary>api-architect에 위임</commentary></example>
 tools: Read, Edit, Write, Bash, Grep, Glob
 model: opus
+skills:
+  - superpowers:writing-plans
 debate:
   expertise: ["api", "rest", "graphql", "routing", "middleware", "authentication", "endpoint", "backend", "server", "인증", "라우팅", "엔드포인트"]
   perspective: "API 설계와 백엔드 아키텍처 관점에서 확장성, 일관성, 보안을 평가"
